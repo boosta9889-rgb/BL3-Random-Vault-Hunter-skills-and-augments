@@ -663,3 +663,8 @@ const BL3_VAULT_HUNTERS = {
           { tier: 2, type: "pet", id: "great_horned_skag", name: "Great Horned Skag" },
           { tier: 3, type: "augment", skill: "gamma_burst", id: "endurance", name: "Endurance" },
           { tier: 3
+            ]
+    }
+  ]
+}
+};
