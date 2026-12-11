@@ -516,8 +516,6 @@
       };
     }
 
-    let appState = loadState();
-
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -531,6 +529,8 @@
       const first = createEmptySave("Main Run #1");
       return { activeSaveId: first.id, saves: [first] };
     }
+
+    let appState = loadState();
 
     function persistState() {
       const active = getActiveSave();
@@ -676,4 +676,402 @@
             const validAugs = shuffle(pool.filter(x => x.type === "augment" && x.skill === sk.id)).slice(0, 2);
             return {
               actionSkill: sk.name,
-              augments: validAugs.length ? validAugs.map(a => a.name) :
+              augments: validAugs.length ? validAugs.map(a => a.name) : ["None Unlocked"]
+            };
+          })
+        };
+      }
+
+      if (vh.mechanic === "gunner") {
+        const hardpoints = pool.filter(x => x.type === "hardpoint");
+        const hasCub = pool.some(x => x.type === "iron_cub");
+        const useCub = hasCub && Math.random() < 0.35;
+
+        if (useCub) {
+          const weapon = pickRandom(hardpoints);
+          const wAugs = pool.filter(x => x.type === "augment" && x.weapon === weapon.id);
+          const cubAugs = pool.filter(x => x.type === "cub_augment");
+          return {
+            mode: "Iron Cub",
+            weapon: weapon.name,
+            weaponAugment: wAugs.length ? pickRandom(wAugs).name : "None Unlocked",
+            cubAugment: cubAugs.length ? pickRandom(cubAugs).name : "None Unlocked"
+          };
+        } else {
+          const leftW = pickRandom(hardpoints);
+          const rightW = pickRandom(hardpoints);
+          const leftAugs = pool.filter(x => x.type === "augment" && x.weapon === leftW.id);
+          const rightAugs = pool.filter(x => x.type === "augment" && x.weapon === rightW.id);
+          return {
+            mode: "Iron Bear",
+            leftArm: `${leftW.name} (${leftAugs.length ? pickRandom(leftAugs).name : "No Augment"})`,
+            rightArm: `${rightW.name} (${rightAugs.length ? pickRandom(rightAugs).name : "No Augment"})`
+          };
+        }
+      }
+
+      if (vh.mechanic === "beastmaster") {
+        const skills = pool.filter(x => x.type === "action_skill");
+        const chosenSkill = pickRandom(skills);
+        const validAugs = shuffle(pool.filter(x => x.type === "augment" && x.skill === chosenSkill.id)).slice(0, 2);
+        const pets = pool.filter(x => x.type === "pet");
+        return {
+          actionSkill: chosenSkill.name,
+          augments: validAugs.length ? validAugs.map(a => a.name) : ["None Unlocked"],
+          pet: pickRandom(pets).name
+        };
+      }
+    }
+
+    function rollFullBuild() {
+      const save = getActiveSave();
+      syncSettingsFromUI(save);
+      const vhKeys = Object.keys(BL3_VAULT_HUNTERS);
+      const chosenVh = save.settings.vhChoice === "random" ? pickRandom(vhKeys) : save.settings.vhChoice;
+      const challenge = generateChallenge(save.settings.challengeMode);
+      const build = generateLegalBuild(chosenVh, save.settings.targetPoints, save.settings.includeDlc4, save.settings.rollMode);
+      build.challenge = challenge;
+      save.build = build;
+      save.progress.appliedSkills = {};
+      persistState();
+      renderBuild();
+      renderProgress();
+    }
+
+    function rerollChallengeOnly() {
+      const save = getActiveSave();
+      syncSettingsFromUI(save);
+      if (!save.build) return rollFullBuild();
+      save.build.challenge = generateChallenge(save.settings.challengeMode);
+      persistState();
+      renderBuild();
+    }
+
+    function rerollSkillsOnly() {
+      const save = getActiveSave();
+      syncSettingsFromUI(save);
+      if (!save.build) return rollFullBuild();
+      const prevChallenge = save.build.challenge;
+      const build = generateLegalBuild(save.build.vhId, save.settings.targetPoints, save.settings.includeDlc4, save.settings.rollMode);
+      build.challenge = prevChallenge;
+      save.build = build;
+      save.progress.appliedSkills = {};
+      persistState();
+      renderBuild();
+      renderProgress();
+    }
+
+    function syncSettingsFromUI(save) {
+      save.settings.vhChoice = document.getElementById("vhSelect").value;
+      save.settings.rollMode = document.getElementById("rollModeSelect").value;
+      save.settings.challengeMode = document.getElementById("challengeModeSelect").value;
+      save.settings.targetPoints = Math.min(70, Math.max(0, Number(document.getElementById("targetPointsInput").value) || 0));
+      save.settings.includeDlc4 = document.getElementById("includeDlc4Check").checked;
+    }
+
+    function loadSettingsToUI(save) {
+      document.getElementById("vhSelect").value = save.settings.vhChoice;
+      document.getElementById("rollModeSelect").value = save.settings.rollMode;
+      document.getElementById("challengeModeSelect").value = save.settings.challengeMode;
+      document.getElementById("targetPointsInput").value = save.settings.targetPoints;
+      document.getElementById("includeDlc4Check").checked = save.settings.includeDlc4;
+    }
+
+    function adjustAppliedSkill(skillId, delta, targetMax) {
+      const save = getActiveSave();
+      const curr = save.progress.appliedSkills[skillId] || 0;
+      const next = Math.min(targetMax, Math.max(0, curr + delta));
+      save.progress.appliedSkills[skillId] = next;
+      persistState();
+      renderBuild();
+      renderProgress();
+    }
+
+    function renderBuild() {
+      const container = document.getElementById("buildOutput");
+      const save = getActiveSave();
+      if (!save || !save.build) {
+        container.innerHTML = `<div class="card"><p class="muted-note">No build rolled on this save slot yet. Pick your rules above and tap <strong>Roll Complete Build & Run</strong>.</p></div>`;
+        return;
+      }
+
+      const b = save.build;
+      const vh = BL3_VAULT_HUNTERS[b.vhId];
+      const totalRolled = Object.values(b.skillRanks).reduce((a, c) => a + c, 0);
+
+      let loadoutPills = `<span class="pill gold">Run: ${b.challenge.label}</span>`;
+      const gr = b.challenge.gearRules;
+      if (gr) {
+        const gTag = gr.grenade.isFallback ? `${gr.grenade.manufacturer} (Fallback)` : gr.grenade.manufacturer;
+        const sTag = gr.shield.isFallback ? `${gr.shield.manufacturer} (Fallback)` : gr.shield.manufacturer;
+        loadoutPills += `
+          <span class="pill">Grenade Mfg: ${gTag}</span>
+          <span class="pill">Shield Mfg: ${sTag}</span>
+          <span class="pill">Class Mod: ${gr.classModPool}</span>`;
+      }
+
+      if (vh.mechanic === "siren") {
+        loadoutPills += `
+          <span class="pill blue">Action Skill: ${b.loadout.actionSkill}</span>
+          <span class="pill purple">Augment: ${b.loadout.augment}</span>
+          <span class="pill green">Element: ${b.loadout.element}</span>`;
+      } else if (vh.mechanic === "operative") {
+        b.loadout.slots.forEach((s, i) => {
+          loadoutPills += `<span class="pill blue">Slot ${i + 1}: ${s.actionSkill} [${s.augments.join(", ")}]</span>`;
+        });
+      } else if (vh.mechanic === "gunner") {
+        if (b.loadout.mode === "Iron Cub") {
+          loadoutPills += `
+            <span class="pill blue">Mode: Iron Cub (${b.loadout.cubAugment})</span>
+            <span class="pill purple">Weapon: ${b.loadout.weapon} (${b.loadout.weaponAugment})</span>`;
+        } else {
+          loadoutPills += `
+            <span class="pill blue">Left Arm: ${b.loadout.leftArm}</span>
+            <span class="pill purple">Right Arm: ${b.loadout.rightArm}</span>`;
+        }
+      } else if (vh.mechanic === "beastmaster") {
+        loadoutPills += `
+          <span class="pill blue">Action Skill: ${b.loadout.actionSkill}</span>
+          <span class="pill purple">Augments: ${b.loadout.augments.join(", ")}</span>
+          <span class="pill green">Pet: ${b.loadout.pet}</span>`;
+      }
+
+      let html = `
+        <div class="hero-banner" style="border-color:${vh.accent};">
+          <div>
+            <div class="hero-name" style="color:${vh.accent};">${vh.name} — ${vh.title}</div>
+            <div class="hero-sub">Mode: ${b.rollMode.toUpperCase()} • Total Rolled Points: ${totalRolled} / 70</div>
+            <div class="pill-group">${loadoutPills}</div>
+          </div>
+        </div>
+      `;
+
+      if (b.rollMode === "standard_run") {
+        html += `<div class="card"><p class="muted-note">Standard Run mode rolled your Vault Hunter, starter action skills, and challenge rules without locking in a 70-point skill tree. Switch to <strong>Legal Build</strong> and tap <strong>Reroll Skills & Augments</strong> whenever you want a full point distribution.</p></div>`;
+        container.innerHTML = html;
+        return;
+      }
+
+      const treesToShow = b.includeDlc4 ? vh.trees : vh.trees.slice(0, 3);
+      treesToShow.forEach(tree => {
+        const pts = b.treePoints[tree.id] || 0;
+        html += `
+          <div class="tree-card" style="border-left: 4px solid ${tree.color};">
+            <div class="tree-header">
+              <span style="color:${tree.color};">${tree.name}</span>
+              <span>${pts} pts</span>
+            </div>
+        `;
+
+        tree.tiers.forEach((tier, tIdx) => {
+          const req = tIdx * 5;
+          html += `<div class="tier-block"><div class="tier-label"><span>Tier ${tIdx + 1}</span><span>Requires ${req} pts</span></div>`;
+          tier.forEach(sk => {
+            const target = b.skillRanks[sk.id] || 0;
+            const applied = save.progress.appliedSkills[sk.id] || 0;
+            const cls = target > 0 ? "active" : "inactive";
+            html += `
+              <div class="skill-row ${cls}">
+                <span>${sk.name} <small style="color:var(--muted);">(Target: ${target}/${sk.max})</small></span>
+                ${target > 0 ? `
+                  <div class="rank-controls">
+                    <button class="mini-btn" onclick="adjustAppliedSkill('${sk.id}', -1, ${target})">-</button>
+                    <span style="min-width:44px;text-align:center;color:${applied === target ? 'var(--green)' : 'var(--gold)'};">${applied}/${target}</span>
+                    <button class="mini-btn" onclick="adjustAppliedSkill('${sk.id}', 1, ${target})">+</button>
+                  </div>
+                ` : `<span>0/${sk.max}</span>`}
+              </div>
+            `;
+          });
+          html += `</div>`;
+        });
+
+        html += `</div>`;
+      });
+
+      container.innerHTML = html;
+    }
+
+    function renderProgress() {
+      const save = getActiveSave();
+      document.getElementById("currentLevelInput").value = save.progress.currentLevel;
+      document.getElementById("mayhemLevelInput").value = save.progress.mayhemLevel;
+      document.getElementById("runNotesInput").value = save.progress.notes || "";
+
+      const availPts = Math.max(0, Math.min(70, save.progress.currentLevel - 2));
+      const targetTotal = save.build ? Object.values(save.build.skillRanks).reduce((a, b) => a + b, 0) : 0;
+      const appliedTotal = Object.values(save.progress.appliedSkills).reduce((a, b) => a + b, 0);
+
+      document.getElementById("skillProgressText").textContent = `Skill Points Checked Off: ${appliedTotal} / ${targetTotal}`;
+      document.getElementById("availablePointsText").textContent = `Available In-Game at Lv ${save.progress.currentLevel}: ${availPts}`;
+      const pct = targetTotal > 0 ? Math.min(100, Math.round((appliedTotal / targetTotal) * 100)) : 0;
+      document.getElementById("skillProgressFill").style.width = pct + "%";
+
+      const listEl = document.getElementById("campaignChecklistContainer");
+      listEl.innerHTML = BL3_CAMPAIGN_CHECKLIST.map((item, idx) => {
+        const checked = !!save.progress.completedMilestones[idx];
+        return `
+          <label class="check-item ${checked ? 'done' : ''}">
+            <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleMilestone(${idx}, this.checked)" />
+            <span>${item}</span>
+          </label>
+        `;
+      }).join("");
+    }
+
+    function toggleMilestone(idx, isChecked) {
+      const save = getActiveSave();
+      save.progress.completedMilestones[idx] = isChecked;
+      persistState();
+      renderProgress();
+    }
+
+    function renderSaveSelector() {
+      const sel = document.getElementById("saveSlotSelect");
+      sel.innerHTML = appState.saves.map(s => {
+        const vhLabel = s.build ? ` (${BL3_VAULT_HUNTERS[s.build.vhId].name} Lv${s.progress.currentLevel})` : " (Empty)";
+        return `<option value="${s.id}" ${s.id === appState.activeSaveId ? 'selected' : ''}>${s.name}${vhLabel}</option>`;
+      }).join("");
+    }
+
+    function renderAllSavesList() {
+      const el = document.getElementById("allSavesList");
+      el.innerHTML = appState.saves.map(s => {
+        const vh = s.build ? BL3_VAULT_HUNTERS[s.build.vhId].name : "Unrolled";
+        const chal = s.build ? s.build.challenge.label : "No challenge yet";
+        const isCurrent = s.id === appState.activeSaveId;
+        return `
+          <div class="tier-block" style="display:flex;justify-content:space-between;align-items:center;gap:8px;${isCurrent ? 'border:1px solid var(--gold);' : ''}">
+            <div>
+              <strong>${s.name}</strong> ${isCurrent ? '<span class="badge">Active</span>' : ''}
+              <div class="muted-note">${vh} • Lv ${s.progress.currentLevel} (M${s.progress.mayhemLevel}) • ${chal}</div>
+            </div>
+            <button onclick="switchSave('${s.id}')">Load</button>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function switchSave(id) {
+      appState.activeSaveId = id;
+      persistState();
+      const save = getActiveSave();
+      loadSettingsToUI(save);
+      renderBuild();
+      renderProgress();
+    }
+
+    document.getElementById("saveSlotSelect").addEventListener("change", e => switchSave(e.target.value));
+
+    document.getElementById("newSaveBtn").addEventListener("click", () => {
+      const name = prompt("Enter a name for this new save slot:", `Run #${appState.saves.length + 1}`);
+      if (!name || !name.trim()) return;
+      const ns = createEmptySave(name.trim());
+      appState.saves.push(ns);
+      switchSave(ns.id);
+    });
+
+    document.getElementById("renameSaveBtn").addEventListener("click", () => {
+      const save = getActiveSave();
+      const name = prompt("Rename active save slot:", save.name);
+      if (!name || !name.trim()) return;
+      save.name = name.trim();
+      persistState();
+    });
+
+    document.getElementById("deleteSaveBtn").addEventListener("click", () => {
+      if (appState.saves.length <= 1) {
+        alert("You must keep at least one save slot.");
+        return;
+      }
+      const save = getActiveSave();
+      if (!confirm(`Delete save "${save.name}"?`)) return;
+      appState.saves = appState.saves.filter(s => s.id !== save.id);
+      appState.activeSaveId = appState.saves[0].id;
+      switchSave(appState.activeSaveId);
+    });
+
+    document.getElementById("rollFullBtn").addEventListener("click", rollFullBuild);
+    document.getElementById("rerollChallengeBtn").addEventListener("click", rerollChallengeOnly);
+    document.getElementById("rerollSkillsBtn").addEventListener("click", rerollSkillsOnly);
+
+    document.getElementById("currentLevelInput").addEventListener("change", e => {
+      const save = getActiveSave();
+      save.progress.currentLevel = Math.min(72, Math.max(1, Number(e.target.value) || 1));
+      persistState();
+      renderProgress();
+    });
+
+    document.getElementById("mayhemLevelInput").addEventListener("change", e => {
+      const save = getActiveSave();
+      save.progress.mayhemLevel = Math.min(11, Math.max(0, Number(e.target.value) || 0));
+      persistState();
+      renderProgress();
+    });
+
+    document.getElementById("runNotesInput").addEventListener("input", e => {
+      const save = getActiveSave();
+      save.progress.notes = e.target.value;
+      persistState();
+    });
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const target = btn.dataset.tab;
+        ["randomizer", "progress", "backups"].forEach(id => {
+          document.getElementById("tab-" + id).classList.toggle("hidden", id !== target);
+        });
+      });
+    });
+
+    document.getElementById("exportJsonBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(appState, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `bl3-build-saves-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("importJsonBtn").addEventListener("click", () => {
+      document.getElementById("importFileInput").click();
+    });
+
+    document.getElementById("importFileInput").addEventListener("change", e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const imported = JSON.parse(ev.target.result);
+          if (imported && Array.isArray(imported.saves) && imported.saves.length > 0) {
+            appState = imported;
+            persistState();
+            switchSave(appState.activeSaveId);
+            alert("Saves imported successfully!");
+          } else {
+            alert("Invalid save backup file.");
+          }
+        } catch (err) {
+          alert("Could not parse JSON file.");
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+
+    const initialSave = getActiveSave();
+    loadSettingsToUI(initialSave);
+    renderSaveSelector();
+    renderAllSavesList();
+    renderBuild();
+    renderProgress();
+  </script>
+</body>
+</html>
