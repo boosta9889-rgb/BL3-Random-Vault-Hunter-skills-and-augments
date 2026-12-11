@@ -1,0 +1,15 @@
+{
+  "name": "BL3 Legal Build & Run Randomizer",
+  "short_name": "BL3 Builds",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0b0f17",
+  "theme_color": "#0b0f17",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='36' fill='%230b0f17'/%3E%3Ccircle cx='96' cy='96' r='68' fill='none' stroke='%23f59e0b' stroke-width='12'/%3E%3Cpolygon points='96,42 54,132 138,132' fill='none' stroke='%23f59e0b' stroke-width='12'/%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    }
+  ]
+}

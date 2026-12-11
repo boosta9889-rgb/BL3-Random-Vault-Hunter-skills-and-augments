@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0d1117" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>BL3 Legal Build & Run Randomizer</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --surface: #131a26;
+      --surface-2: #1b2436;
+      --border: #2a364f;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --gold: #f59e0b;
+      --gold-dim: rgba(245, 158, 11, 0.16);
+      --green: #22c55e;
+      --blue: #3b82f6;
+      --red: #ef4444;
+      --purple: #a855f7;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 84px;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(11, 15, 23, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 14px;
+    }
+
+    .top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.05rem;
+      letter-spacing: 0.4px;
+      color: var(--gold);
+      text-transform: uppercase;
+    }
+
+    .badge {
+      font-size: 0.72rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--gold-dim);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fcd34d;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .save-bar {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+      align-items: center;
+    }
+
+    select, input[type="text"], input[type="number"] {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.9rem;
+    }
+
+    .save-bar select { flex: 1; min-width: 0; font-weight: 600; }
+
+    button {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:active { transform: scale(0.98); }
+    button.primary {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #0b0f17;
+      border: none;
+      font-weight: 800;
+    }
+    button.secondary {
+      background: #1e293b;
+      border-color: #3b82f6;
+      color: #93c5fd;
+    }
+    button.danger {
+      border-color: rgba(239, 68, 68, 0.5);
+      color: #fca5a5;
+    }
+
+    main {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 12px;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .tab-btn {
+      padding: 10px 6px;
+      text-align: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+    .tab-btn.active {
+      background: var(--surface-2);
+      color: var(--gold);
+      border-color: var(--gold);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .card h2 {
+      margin: 0 0 10px 0;
+      font-size: 0.95rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #e2e8f0;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 540px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    label.field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-top: 1px solid rgba(255,255,255,0.06);
+      font-size: 0.86rem;
+    }
+
+    .roll-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .roll-actions .full { grid-column: 1 / -1; padding: 12px; font-size: 0.95rem; }
+
+    .hero-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 14px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.14), rgba(30, 41, 59, 0.9));
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      margin-bottom: 12px;
+    }
+    .hero-name {
+      font-size: 1.35rem;
+      font-weight: 900;
+      letter-spacing: 0.4px;
+    }
+    .hero-sub {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .pill-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .pill {
+      font-size: 0.78rem;
+      padding: 5px 9px;
+      border-radius: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-weight: 700;
+    }
+    .pill.gold { border-color: var(--gold); color: #fde68a; }
+    .pill.blue { border-color: var(--blue); color: #bfdbfe; }
+    .pill.purple { border-color: var(--purple); color: #e9d5ff; }
+    .pill.green { border-color: var(--green); color: #bbf7d0; }
+
+    .tree-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .tree-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      font-weight: 800;
+      font-size: 0.92rem;
+    }
+
+    .tier-block {
+      margin-bottom: 8px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: rgba(11, 15, 23, 0.55);
+    }
+    .tier-label {
+      font-size: 0.7rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .skill-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 5px 6px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      margin-bottom: 3px;
+    }
+    .skill-row.active {
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      font-weight: 700;
+    }
+    .skill-row.inactive { opacity: 0.45; }
+
+    .rank-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .mini-btn {
+      padding: 2px 8px;
+      font-size: 0.8rem;
+      border-radius: 6px;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 10px;
+      background: var(--surface-2);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 8px 0;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #22c55e, #f59e0b);
+      transition: width 0.2s ease;
+    }
+
+    .check-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 6px;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+    .check-item input { width: 18px; height: 18px; accent-color: var(--gold); }
+    .check-item.done span { text-decoration: line-through; color: var(--muted); }
+
+    .hidden { display: none !important; }
+    .muted-note { font-size: 0.78rem; color: var(--muted); line-height: 1.4; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="top-row">
+      <h1>BL3 Build & Run Randomizer</h1>
+      <span class="badge" id="storageStatus">Saved Locally</span>
+    </div>
+    <div class="save-bar">
+      <select id="saveSlotSelect" aria-label="Active Save Slot"></select>
+      <button id="newSaveBtn" title="Create New Save">+ Save</button>
+      <button id="renameSaveBtn" title="Rename Save">Rename</button>
+      <button id="deleteSaveBtn" class="danger" title="Delete Save">Del</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="randomizer">Randomizer</button>
+      <button class="tab-btn" data-tab="progress">Run Progress</button>
+      <button class="tab-btn" data-tab="backups">Saves & Backup</button>
+    </div>
+
+    <!-- TAB 1: RANDOMIZER -->
+    <section id="tab-randomizer">
+      <div class="card">
+        <h2>Roll Rules & Constraints</h2>
+        <div class="grid-2">
+          <label class="field">
+            Vault Hunter Pool
+            <select id="vhSelect">
+              <option value="random">Random Vault Hunter</option>
+              <option value="amara">Amara (Siren)</option>
+              <option value="zane">Zane (Operative)</option>
+              <option value="moze">Moze (Gunner)</option>
+              <option value="fl4k">FL4K (Beastmaster)</option>
+            </select>
+          </label>
+
+          <label class="field">
+            Randomization Mode
+            <select id="rollModeSelect">
+              <option value="legal">Legal Build (Tier-Valid + Unlocked Augments)</option>
+              <option value="standard_run">Standard Run Roll (VH + Challenge Only)</option>
+              <option value="chaotic">Pure Uncapped Chaos (Ignores Tier Gates)</option>
+            </select>
+          </label>
+
+          <label class="field">
+            Run Challenge Type
+            <select id="challengeModeSelect">
+              <option value="open">Open Loadout (No Weapon Restriction)</option>
+              <option value="gun_type">Gun Type Only Run</option>
+              <option value="manufacturer">Manufacturer Allegiance Run</option>
+              <option value="both">Gun Type + Manufacturer Allegiance</option>
+            </select>
+          </label>
+
+          <label class="field">
+            Target Skill Points (Max 70 at Lv 72)
+            <input type="number" id="targetPointsInput" min="0" max="70" value="70" />
+          </label>
+        </div>
+
+        <div class="toggle-row">
+          <span>Include 4th Skill Tree (Designer's Cut)</span>
+          <input type="checkbox" id="includeDlc4Check" checked style="width:18px;height:18px;accent-color:#a855f7;" />
+        </div>
+
+        <div class="roll-actions">
+          <button class="primary full" id="rollFullBtn">Roll Complete Build & Run</button>
+          <button class="secondary" id="rerollChallengeBtn">Reroll Challenge Only</button>
+          <button class="secondary" id="rerollSkillsBtn">Reroll Skills & Augments</button>
+        </div>
+      </div>
+
+      <div id="buildOutput"></div>
+    </section>
+
+    <!-- TAB 2: RUN PROGRESS -->
+    <section id="tab-progress" class="hidden">
+      <div class="card">
+        <h2>Character & Mayhem Progress</h2>
+        <div class="grid-2">
+          <label class="field">
+            Current Character Level (1–72)
+            <input type="number" id="currentLevelInput" min="1" max="72" value="1" />
+          </label>
+          <label class="field">
+            Current Mayhem Level (0–11)
+            <input type="number" id="mayhemLevelInput" min="0" max="11" value="0" />
+          </label>
+        </div>
+        <div style="margin-top:10px;">
+          <div class="top-row">
+            <span class="muted-note" id="skillProgressText">Skill Points Applied: 0 / 0</span>
+            <span class="muted-note" id="availablePointsText">Available at Current Level: 0</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" id="skillProgressFill" style="width:0%"></div></div>
+        </div>
+        <label class="field" style="margin-top:10px;">
+          Run Notes / Current Gear Loadout
+          <input type="text" id="runNotesInput" placeholder="e.g., Farmed Hellwalker, currently on Eden-6..." />
+        </label>
+      </div>
+
+      <div class="card">
+        <h2>Story & Endgame Checklist</h2>
+        <div id="campaignChecklistContainer"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: SAVES & BACKUP -->
+    <section id="tab-backups" class="hidden">
+      <div class="card">
+        <h2>All Save Slots</h2>
+        <p class="muted-note">Every save slot stores its own Vault Hunter, rolled skill tree, challenge restriction, level, allocated skill points, and story checklist automatically on this device.</p>
+        <div id="allSavesList"></div>
+      </div>
+
+      <div class="card">
+        <h2>Export / Import Backup File (JSON)</h2>
+        <p class="muted-note">Download a backup file to transfer saves between your PC and phone or protect against clearing browser cache.</p>
+        <div class="roll-actions">
+          <button class="primary" id="exportJsonBtn">Export All Saves (JSON)</button>
+          <button class="secondary" id="importJsonBtn">Import Saves (JSON)</button>
+          <input type="file" id="importFileInput" accept=".json" class="hidden" />
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="./skills-db.js"></script>
+  <script>
+    const STORAGE_KEY = "bl3_legal_randomizer_saves_v1";
+
+    const MANUFACTURER_CAPABILITIES = {
+      Atlas: { weapons: true, grenades: true, shields: false },
+      COV: { weapons: true, grenades: false, shields: false },
+      Dahl: { weapons: true, grenades: false, shields: false },
+      Hyperion: { weapons: true, grenades: true, shields: true },
+      Jakobs: { weapons: true, grenades: false, shields: false },
+      Maliwan: { weapons: true, grenades: false, shields: false },
+      Tediore: { weapons: true, grenades: true, shields: false },
+      Torgue: { weapons: true, grenades: true, shields: false },
+      Vladof: { weapons: true, grenades: true, shields: false },
+      Anshin: { weapons: false, grenades: false, shields: true },
+      Pangolin: { weapons: false, grenades: true, shields: true }
+    };
+
+    if (navigator.storage && navigator.storage.persist) {
+      navigator.storage.persist().then(granted => {
+        const el = document.getElementById("storageStatus");
+        if (granted) el.textContent = "Persistent Save Active";
+      }).catch(() => {});
+    }
+
+    function pickRandom(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    function shuffle(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function createEmptySave(name = "Run 1") {
+      return {
+        id: "save_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        name,
+        updatedAt: new Date().toISOString(),
+        settings: {
+          vhChoice: "random",
+          rollMode: "legal",
+          challengeMode: "open",
+          targetPoints: 70,
+          includeDlc4: true
+        },
+        build: null,
+        progress: {
+          currentLevel: 1,
+          mayhemLevel: 0,
+          notes: "",
+          appliedSkills: {},
+          completedMilestones: {}
+        }
+      };
+    }
+
+    let appState = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.saves) && parsed.saves.length > 0) {
+            return parsed;
+          }
+        }
+      } catch (e) {}
+      const first = createEmptySave("Main Run #1");
+      return { activeSaveId: first.id, saves: [first] };
+    }
+
+    function persistState() {
+      const active = getActiveSave();
+      if (active) active.updatedAt = new Date().toISOString();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      renderSaveSelector();
+      renderAllSavesList();
+    }
+
+    function getActiveSave() {
+      return appState.saves.find(s => s.id === appState.activeSaveId) || appState.saves[0];
+    }
+
+    function getRandomManufacturerForSlot(slot, preferredMfg) {
+      const validMfgs = BL3_RUN_OPTIONS.manufacturers.filter(m => {
+        const cap = MANUFACTURER_CAPABILITIES[m];
+        return cap && cap[slot];
+      });
+
+      if (preferredMfg && MANUFACTURER_CAPABILITIES[preferredMfg]?.[slot]) {
+        return { manufacturer: preferredMfg, isFallback: false };
+      }
+      return { manufacturer: pickRandom(validMfgs), isFallback: true };
+    }
+
+    function generateChallenge(mode) {
+      const gun = pickRandom(BL3_RUN_OPTIONS.gunTypes);
+      const mfg = pickRandom(BL3_RUN_OPTIONS.manufacturers);
+      const grenadeMfg = getRandomManufacturerForSlot("grenades", mfg);
+      const shieldMfg = getRandomManufacturerForSlot("shields", mfg);
+      const classModPool = pickRandom(["Amara Pool", "Zane Pool", "Moze Pool", "FL4K Pool"]);
+
+      const gearRules = {
+        grenade: grenadeMfg,
+        shield: shieldMfg,
+        classModPool
+      };
+
+      if (mode === "gun_type") {
+        return { mode, gunType: gun, manufacturer: null, label: `${gun} Only`, gearRules };
+      }
+      if (mode === "manufacturer") {
+        return { mode, gunType: null, manufacturer: mfg, label: `${mfg} Allegiance`, gearRules };
+      }
+      if (mode === "both") {
+        return { mode, gunType: gun, manufacturer: mfg, label: `${mfg} ${gun} Only`, gearRules };
+      }
+      return { mode: "open", gunType: null, manufacturer: null, label: "Open Loadout (Any Gear)", gearRules };
+    }
+
+    function generateLegalBuild(vhId, targetPoints, includeDlc4, rollMode) {
+      const vh = BL3_VAULT_HUNTERS[vhId];
+      const activeTrees = includeDlc4 ? vh.trees : vh.trees.slice(0, 3);
+      const treePoints = {};
+      const skillRanks = {};
+
+      activeTrees.forEach(t => {
+        treePoints[t.id] = 0;
+        t.tiers.forEach(tier => tier.forEach(sk => { skillRanks[sk.id] = 0; }));
+      });
+
+      if (rollMode === "legal") {
+        let spent = 0;
+        const maxPossible = activeTrees.reduce((sum, t) =>
+          sum + t.tiers.reduce((ts, tier) => ts + tier.reduce((ss, sk) => ss + sk.max, 0), 0), 0);
+        const cap = Math.min(Math.max(0, Number(targetPoints) || 0), maxPossible);
+
+        while (spent < cap) {
+          const candidates = [];
+          activeTrees.forEach(tree => {
+            const ptsInTree = treePoints[tree.id];
+            const unlockedTierIndex = Math.min(5, Math.floor(ptsInTree / 5));
+            for (let ti = 0; ti <= unlockedTierIndex; ti++) {
+              tree.tiers[ti].forEach(sk => {
+                if (skillRanks[sk.id] < sk.max) {
+                  candidates.push({ treeId: tree.id, skillId: sk.id });
+                }
+              });
+            }
+          });
+          if (candidates.length === 0) break;
+          const chosen = pickRandom(candidates);
+          skillRanks[chosen.skillId] += 1;
+          treePoints[chosen.treeId] += 1;
+          spent += 1;
+        }
+      } else if (rollMode === "chaotic") {
+        let spent = 0;
+        const allSkills = [];
+        activeTrees.forEach(t => t.tiers.forEach(tier => tier.forEach(sk => allSkills.push({ treeId: t.id, sk }))));
+        const maxPossible = allSkills.reduce((s, item) => s + item.sk.max, 0);
+        const cap = Math.min(Math.max(0, Number(targetPoints) || 0), maxPossible);
+        while (spent < cap) {
+          const avail = allSkills.filter(item => skillRanks[item.sk.id] < item.sk.max);
+          if (!avail.length) break;
+          const pick = pickRandom(avail);
+          skillRanks[pick.sk.id] += 1;
+          treePoints[pick.treeId] += 1;
+          spent += 1;
+        }
+      }
+
+      const unlockedPool = [];
+      activeTrees.forEach(tree => {
+        const maxTier = rollMode === "chaotic" ? 5 : Math.floor(treePoints[tree.id] / 5);
+        if (tree.starter) unlockedPool.push({ ...tree.starter, treeId: tree.id });
+        if (tree.starterPet) unlockedPool.push({ type: "pet", ...tree.starterPet, treeId: tree.id });
+        tree.unlocks.forEach(u => {
+          if (u.tier <= maxTier) unlockedPool.push({ ...u, treeId: tree.id });
+        });
+      });
+
+      const loadout = resolveCharacterLoadout(vh, unlockedPool);
+
+      return {
+        vhId: vh.id,
+        rollMode,
+        includeDlc4,
+        targetPoints: rollMode === "standard_run" ? 0 : Number(targetPoints),
+        treePoints,
+        skillRanks,
+        loadout
+      };
+    }
+
+    function resolveCharacterLoadout(vh, pool) {
+      if (vh.mechanic === "siren") {
+        const actionSkills = pool.filter(x => x.type === "action_skill");
+        const augments = pool.filter(x => x.type === "augment");
+        const elements = [{ id: "shock_default", name: "Shock (Default)" }, ...pool.filter(x => x.type === "element")];
+        return {
+          actionSkill: pickRandom(actionSkills).name,
+          augment: augments.length ? pickRandom(augments).name : "None Unlocked (5+ pts in a tree needed)",
+          element: pickRandom(elements).name
+        };
+      }
+
+      if (vh.mechanic === "operative") {
+        const skills = pool.filter(x => x.type === "action_skill");
+        const pickedSkills = shuffle(skills).slice(0, 2);
+        return {
+          slots: pickedSkills.map(sk => {
+            const validAugs = shuffle(pool.filter(x => x.type === "augment" && x.skill === sk.id)).slice(0, 2);
+            return {
+              actionSkill: sk.name,
+              augments: validAugs.length ? validAugs.map(a => a.name) :
