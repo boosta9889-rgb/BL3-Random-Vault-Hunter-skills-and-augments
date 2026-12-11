@@ -662,9 +662,53 @@ const BL3_VAULT_HUNTERS = {
           { tier: 2, type: "augment", skill: "gamma_burst", id: "empathic_rage", name: "Empathic Rage" },
           { tier: 2, type: "pet", id: "great_horned_skag", name: "Great Horned Skag" },
           { tier: 3, type: "augment", skill: "gamma_burst", id: "endurance", name: "Endurance" },
-          { tier: 3
-            ]
-    }
-  ]
-}
+          { tier: 3, type: "pet", id: "eridian_skag", name: "Eridian Skag" },
+          { tier: 4, type: "augment", skill: "gamma_burst", id: "burst_aid", name: "Burst Aid" }
+        ]
+      },
+      {
+        id: "trapper",
+        name: "Trapper (Purple)",
+        color: "#a855f7",
+        starter: { id: "gravity_snare", name: "Gravity Snare", type: "action_skill" },
+        starterPet: { id: "ion_loader", name: "ION Loader" },
+        tiers: [
+          [
+            { id: "gotta_go_fast", name: "Gotta Go Fast", max: 5 },
+            { id: "success_imminent", name: "Success Imminent", max: 5 },
+            { id: "agility_training", name: "Agility Training", max: 5 }
+          ],
+          [
+            { id: "better_toys", name: "Better Toys", max: 3 },
+            { id: "combat_veterinarian", name: "Combat Veterinarian", max: 1 },
+            { id: "throatripper", name: "Throatripper", max: 3 }
+          ],
+          [
+            { id: "lethal_force_authorized", name: "Lethal Force Authorized", max: 1 },
+            { id: "take_this", name: "Take This!", max: 1 }
+          ],
+          [
+            { id: "monkey_do", name: "Monkey Do!", max: 5 },
+            { id: "wooly_armor", name: "Wooly Armor", max: 1 },
+            { id: "not_even_a_challenge", name: "Not Even a Challenge", max: 5 }
+          ],
+          [
+            { id: "fuzzy_math", name: "Fuzzy Math", max: 5 },
+            { id: "keep_them_safe", name: "Keep Them Safe", max: 5 }
+          ],
+          [
+            { id: "capacitance", name: "Capacitance", max: 1 }
+          ]
+        ],
+        unlocks: [
+          { tier: 1, type: "augment", skill: "gravity_snare", id: "forage", name: "Forage" },
+          { tier: 2, type: "augment", skill: "gravity_snare", id: "wide_net", name: "Wide Net" },
+          { tier: 2, type: "pet", id: "bul_loader", name: "BUL Loader" },
+          { tier: 3, type: "augment", skill: "gravity_snare", id: "trap_card", name: "Trap Card" },
+          { tier: 3, type: "pet", id: "war_loader", name: "WAR Loader" },
+          { tier: 4, type: "augment", skill: "gravity_snare", id: "blind_with_anger", name: "Blind with Anger" }
+        ]
+      }
+    ]
+  }
 };
